@@ -1,0 +1,23 @@
+name: selftest
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+jobs:
+  good-page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          urls: https://penny24x7.github.io/
+  bad-page-report-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          urls: |
+            https://example.com/
+          fail-on-error: "false"
