@@ -1,0 +1,27 @@
+name: Link preview check
+description: Fail the build when a page will not show a large image card on X, Slack or Discord.
+author: penny24x7
+branding:
+  icon: image
+  color: purple
+inputs:
+  urls:
+    description: One or more page URLs, separated by spaces or new lines.
+    required: true
+  fail-on-error:
+    description: Set to "false" to only report (never fail the job).
+    required: false
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        LPC_URLS: ${{ inputs.urls }}
+        LPC_FAIL: ${{ inputs.fail-on-error }}
+      run: |
+        set +e
+        python3 "$GITHUB_ACTION_PATH/check.py" $LPC_URLS
+        code=$?
+        if [ "$LPC_FAIL" = "false" ]; then exit 0; fi
+        exit $code
