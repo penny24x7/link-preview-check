@@ -20,7 +20,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: penny24x7/link-preview-check@v1
+      - uses: penny24x7/link-preview-check@v1.1
         with:
           urls: |
             https://your-site.example/
@@ -45,6 +45,7 @@ python3 check.py https://your-site.example/
 | `!` | no `twitter:card` (X shows no large image card) |
 | `!` | image URL not https, returns non-200, is SVG, is not an image, or is 5 MB+ |
 | `!` | image smaller than 300×157 |
+| `!` | `robots.txt` blocks `Twitterbot` for the page or the image (new in v1.1) |
 | `~` | `twitter:card` is `summary` (small thumbnail) |
 | `~` | relative `og:image` URL |
 | `~` | image narrower than 1000px, aspect ratio outside 1.6–2.1:1, or over 1 MB |
@@ -64,6 +65,8 @@ https://mikaphone.com/  (HTTP 200)
 ```
 
 Limits: it checks what crawlers *should* see; each platform also caches previews (X: up to ~7 days), so a fixed page may still show the old card for a while.
+
+**Fixed everything and X still shows the old card?** If this check is all OK, it's almost always the cache: X caches per exact URL. Share `https://your-site.example/?v=2` and X crawls it fresh. The script prints this hint when a URL passes.
 
 ## Need the fix done?
 

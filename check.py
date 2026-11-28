@@ -4,11 +4,12 @@
 Usage: python3 check.py URL [URL ...]
 Stdlib only. Fetches raw HTML like a crawler (no JavaScript), reads the
 Open Graph / Twitter card tags, downloads the image header and measures it.
+Also checks robots.txt for Twitterbot (page and image).
 Exit code 1 if any URL has a problem marked "!" (warnings "~" don't fail).
 Writes a Markdown table to $GITHUB_STEP_SUMMARY when it is set.
 """
-import html as htmllib, os, re, struct, sys, urllib.error, urllib.request
-from urllib.parse import urljoin
+import html as htmllib, os, re, struct, sys, urllib.error, urllib.request, urllib.robotparser
+from urllib.parse import urljoin, urlsplit
 
 UA = "Mozilla/5.0 (compatible; Twitterbot/1.0)"
 
@@ -23,6 +24,24 @@ def fetch(url, limit=600_000, hops=5):
         if e.code in (301, 302, 307, 308) and hops and e.headers.get("Location"):
             return fetch(urljoin(url, e.headers["Location"]), limit, hops - 1)
         raise
+
+
+_robots = {}
+
+
+def robots_blocked(url, agent="Twitterbot"):
+    """True if the site's robots.txt disallows `agent` for this URL. Missing/unreadable robots.txt = allowed."""
+    p = urlsplit(url)
+    base = f"{p.scheme}://{p.netloc}"
+    if base not in _robots:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            _, st, _, _, body = fetch(base + "/robots.txt", limit=200_000)
+            rp.parse(body.decode("utf-8", "ignore").splitlines() if st == 200 else [])
+        except Exception:  # noqa: BLE001 - 404 / network error: crawlers treat it as allow-all
+            rp.parse([])
+        _robots[base] = rp
+    return not _robots[base].can_fetch(agent, url)
 
 
 def meta(html, key):
@@ -76,6 +95,8 @@ def check(url):
     tags = {k: meta(html, k) for k in
             ("og:title", "og:description", "og:image", "twitter:card", "twitter:image")}
     issues, size = [], None
+    if robots_blocked(final):
+        issues.append(("!", "robots.txt blocks Twitterbot for this page -> X can't read the tags"))
     img = tags["twitter:image"] or tags["og:image"]
     if not img:
         issues.append(("!", "no og:image / twitter:image in the raw HTML -> no image in the preview "
@@ -88,6 +109,8 @@ def check(url):
         issues.append(("~", "no og:title -> title falls back to <title> or the URL"))
     if img:
         iu = urljoin(final, img)
+        if robots_blocked(iu):
+            issues.append(("!", "robots.txt blocks Twitterbot for the image URL -> card without image"))
         if not iu.startswith("https://"):
             issues.append(("!", f"image URL is not https: {iu[:90]}"))
         if not re.match(r"https?://", img):
@@ -134,6 +157,7 @@ def main(urls):
             print(f"  {'image size':15} {size[0]}x{size[1]}")
         if not issues:
             print("  OK: large preview should work")
+            print("  still old card on X? it caches per exact URL (~7 days); share it as ...?v=2 to force a fresh crawl")
         for lvl, t in issues:
             print(f"  {lvl} {t}")
         bad = any(l == "!" for l, _ in issues)
