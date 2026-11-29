@@ -1,5 +1,7 @@
 # link-preview-check
 
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-link--preview--check-blue?logo=github)](https://github.com/marketplace/actions/link-preview-check)
+
 A GitHub Action (and a one-file Python script) that tells you whether a page will show a **large image card** when someone pastes its link on X, Slack or Discord.
 
 It fetches the raw HTML the way a crawler does (no JavaScript), reads the Open Graph / Twitter card tags, downloads the start of the image and measures it. No dependencies — Python standard library only.
